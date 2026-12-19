@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>Sesli Sohbet — Ultra Hafif</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+          <path d="M5 10a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>Sesli Sohbet</h1>
+        <p class="subtitle">Ultra hafif P2P • Sıfır gereksiz bellek</p>
+      </div>
+      <span id="modeBadge" class="pill" title="Aktif sinyalleme modu">Hazır</span>
+    </header>
+
+    <div id="statusToast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- LOBİ -->
+    <section id="lobbyView" class="card">
+      <form id="joinForm" autocomplete="off">
+        <label class="field">
+          <span>Adın</span>
+          <input id="nameInput" type="text" maxlength="24" placeholder="Örn: Alp" required>
+        </label>
+
+        <label class="field">
+          <span>Oda Kodu</span>
+          <div class="row-input">
+            <input id="roomInput" type="text" maxlength="32" placeholder="Örn: kanka123" required>
+            <button type="button" id="randomRoomBtn" class="btn ghost small" title="Rastgele oda kodu üret">Rastgele</button>
+          </div>
+        </label>
+
+        <button type="submit" id="joinBtn" class="btn primary full">
+          Konuşmaya Katıl
+        </button>
+      </form>
+
+      <details class="settings">
+        <summary>Gelişmiş Ayarlar</summary>
+        <div class="settings-grid">
+          <label class="field">
+            <span>Bağlantı Modu</span>
+            <select id="signalMode">
+              <option value="auto">Otomatik (Önerilen)</option>
+              <option value="peerjs">PeerJS Bulut (Vercel ayarsız)</option>
+              <option value="server">Kendi Sunucun (/api/signal)</option>
+              <option value="manual">Manuel (Sunucusuz Kod Paylaş)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Ses Kalitesi (Opus)</span>
+            <select id="bitrateSelect">
+              <option value="16000">Düşük — 16 kbps (En az bellek/veri)</option>
+              <option value="32000" selected>Normal — 32 kbps (Dengeli)</option>
+              <option value="64000">Yüksek — 64 kbps (Net ses)</option>
+            </select>
+          </label>
+
+          <div class="checks">
+            <label><input type="checkbox" id="echoCancel" checked> Eko engelleme</label>
+            <label><input type="checkbox" id="noiseSuppress" checked> Gürültü azaltma</label>
+            <label><input type="checkbox" id="autoGain" checked> Otomatik ses dengesi</label>
+          </div>
+
+          <details class="sub-settings">
+            <summary>Özel TURN Sunucusu (İsteğe bağlı)</summary>
+            <p class="hint">Sadece mobil veri / CGNAT gibi katı ağlarda bağlanamazsan doldur.</p>
+            <input id="turnUrl" type="text" placeholder="turn:sunucu:3478">
+            <div class="row-input">
+              <input id="turnUser" type="text" placeholder="Kullanıcı adı">
+              <input id="turnPass" type="password" placeholder="Şifre">
+            </div>
+          </details>
+        </div>
+      </details>
+    </section>
+
+    <!-- MANUEL BAĞLANTI PANELİ -->
+    <section id="manualView" class="card hidden">
+      <div class="section-head">
+        <h2>Manuel P2P Bağlantı</h2>
+        <button type="button" id="manualCancelBtn" class="btn ghost small">Geri</button>
+      </div>
+      <p class="hint">Sunucu olmadan doğrudan bağlan: bir kişi <strong>Teklif Üret</strong> deyip kodu arkadaşına atar, arkadaşı yapıştırıp <strong>Yanıt Üret</strong> der.</p>
+
+      <div class="manual-actions">
+        <button type="button" id="manualOfferBtn" class="btn primary small">1. Teklif Kodu Üret</button>
+        <button type="button" id="manualAnswerBtn" class="btn ghost small">2. Tekliften Yanıt Üret</button>
+      </div>
+
+      <label class="field">
+        <span>Üretilen Kod (Arkadaşına Gönder)</span>
+        <textarea id="manualOut" rows="3" readonly placeholder="Kod burada oluşacak..."></textarea>
+        <button type="button" id="manualCopyBtn" class="btn ghost small">Kodu Kopyala</button>
+      </label>
+
+      <label class="field">
+        <span>Arkadaşından Gelen Kod</span>
+        <textarea id="manualIn" rows="3" placeholder="Gelen kodu buraya yapıştır..."></textarea>
+        <button type="button" id="manualApplyBtn" class="btn primary small">Kodu Uygula ve Bağlan</button>
+      </label>
+    </section>
+
+    <!-- AKTİF GÖRÜŞME -->
+    <section id="callView" class="card hidden">
+      <div class="call-top">
+        <div class="room-info">
+          <span class="label">Oda:</span>
+          <strong id="roomLabel">—</strong>
+          <button type="button" id="copyLinkBtn" class="btn ghost xs">Link Kopyala</button>
+        </div>
+        <div class="call-meta">
+          <span id="callTimer" class="mono">00:00</span>
+          <span id="pingBadge" class="mono muted">— ms</span>
+        </div>
+      </div>
+
+      <div id="connState" class="state-line">Hazırlanıyor…</div>
+
+      <div class="peers">
+        <div id="localCard" class="peer-card">
+          <div class="avatar" id="localAvatar">?</div>
+          <div class="peer-meta">
+            <div class="peer-name"><span id="localName">Sen</span> <small>(sen)</small></div>
+            <div class="meter"><div id="localMeter" class="meter-fill"></div></div>
+          </div>
+          <span id="localMicState" class="tag">Açık</span>
+        </div>
+
+        <div id="remoteCard" class="peer-card waiting">
+          <div class="avatar" id="remoteAvatar">…</div>
+          <div class="peer-meta">
+            <div class="peer-name" id="remoteName">Arkadaşın bekleniyor…</div>
+            <div class="meter"><div id="remoteMeter" class="meter-fill"></div></div>
+          </div>
+          <span id="remoteState" class="tag">Yok</span>
+        </div>
+      </div>
+
+      <div class="volume-row">
+        <label for="remoteVolume">Karşı ses</label>
+        <input id="remoteVolume" type="range" min="0" max="100" value="100">
+        <span id="remoteVolVal" class="mono muted">100%</span>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="muteBtn" class="ctrl" title="Mikrofonu Aç/Kapat (M)">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+            <path d="M5 10a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Mik</span>
+        </button>
+
+        <button type="button" id="deafenBtn" class="ctrl" title="Karşı Sesi Sustur (D)">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span>Ses</span>
+        </button>
+
+        <button type="button" id="pttBtn" class="ctrl" title="Bas-Konuş (Space tuşunu basılı tut)">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="8" rx="2"></rect>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+          </svg>
+          <span>PTT</span>
+        </button>
+
+        <button type="button" id="chatToggleBtn" class="ctrl" title="Yazılı Sohbeti Aç/Kapat">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Yazı</span>
+          <i id="chatDot" class="dot hidden"></i>
+        </button>
+
+        <button type="button" id="leaveBtn" class="ctrl danger" title="Görüşmeden Ayrıl">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+            <line x1="23" y1="1" x2="1" y2="23"></line>
+          </svg>
+          <span>Çık</span>
+        </button>
+      </div>
+
+      <div class="device-row">
+        <select id="micSelect" aria-label="Mikrofon seçimi">
+          <option value="">Varsayılan mikrofon</option>
+        </select>
+      </div>
+
+      <div id="chatBox" class="chat-box hidden">
+        <div id="chatLog" class="chat-log"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" maxlength="500" placeholder="Mesaj veya link yaz…">
+          <button type="submit" class="btn primary small">Gönder</button>
+        </form>
+      </div>
+
+      <audio id="remoteAudio" autoplay playsinline></audio>
+    </section>
+
+    <footer class="foot">
+      Kısayollar: <kbd>M</kbd> mik • <kbd>D</kbd> ses • <kbd>Space</kbd> bas-konuş
+      <span id="memInfo" class="muted"></span>
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "sesli-sohbet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ultra hafif, sıfır bağımlılıklı, Vercel uyumlu P2P sesli konuşma platformu.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
